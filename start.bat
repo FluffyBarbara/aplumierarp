@@ -1,15 +1,18 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-where py >nul 2>nul
-if %errorlevel%==0 (
-    py -3 x.py
-    goto :eof
+where node >nul 2>nul
+if errorlevel 1 (
+  echo Node.js 18 или новее не найден.
+  echo Установи Node.js, затем запусти этот файл повторно.
+  pause
+  exit /b 1
 )
-where python >nul 2>nul
-if %errorlevel%==0 (
-    python x.py
-    goto :eof
+if not exist "backend\instance-config.json" (
+  echo Не найдена конфигурация панели.
+  echo Сначала запусти SETUP_LUMIERA_ADMIN.bat.
+  pause
+  exit /b 1
 )
-echo Python 3 не найден. Установите Python 3 и включите его в PATH.
+node backend\server.js
 pause

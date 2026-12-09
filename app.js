@@ -1,4 +1,5 @@
 import { t as I18N } from '/i18n.js';
+import { renderLiveAdmin, wireLiveAdmin } from '/live-admin.js';
 
 const LANG = 'ru';
 const T = I18N[LANG] || I18N.ru;
@@ -29,6 +30,7 @@ const SECTIONS = [
     id: 'core',
     items: [
       ['dashboard', 'Dashboard', 'dashboard'],
+      ['liveAdmin', 'ShieldCheck', 'liveAdmin'],
       ['map', 'MapIcon', 'map'],
       ['serverCommands', 'Command', 'commands'],
       ['console', 'Terminal', 'console'],
@@ -1221,6 +1223,7 @@ function renderPage(route) {
   let html = '';
   switch (cfg.kind) {
     case 'dashboard': html = renderDashboard(); break;
+    case 'liveAdmin': html = renderLiveAdmin(); break;
     case 'stats': html = renderStats(cfg); break;
     case 'settings': html = renderSettings(cfg); break;
     case 'rights': html = renderRights(); break;
@@ -1234,6 +1237,7 @@ function renderPage(route) {
   }
   page.innerHTML = html;
   if (cfg.kind === 'commands') wireCommands();
+  if (cfg.kind === 'liveAdmin') wireLiveAdmin();
   if (cfg.key === 'skillHints') wireSkillHints();
 }
 
@@ -1331,7 +1335,18 @@ function wireShell() {
       return;
     }
     if (e.target.closest('#paletteBtn')) { openPalette(); return; }
-    if (e.target.closest('#logoutBtn')) { showLogin(); return; }
+    if (e.target.closest('#logoutBtn')) {
+      fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-CSRF-Token': window.LUMIERA_CSRF || '' }
+      }).finally(() => {
+        window.LUMIERA_CSRF = '';
+        window.LUMIERA_USER = null;
+        showLogin();
+      });
+      return;
+    }
   });
   root.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -1473,8 +1488,36 @@ function showLogin() {
   if (form) {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      location.hash = '/dashboard';
-      showApp();
+      const email = form.querySelector('input[name="email"]')?.value || '';
+      const password = form.querySelector('input[name="password"]')?.value || '';
+      const submit = form.querySelector('button[type="submit"]');
+      const originalText = submit?.textContent;
+      if (submit) { submit.disabled = true; submit.textContent = 'ПРОВЕРКА…'; }
+      let message = root.querySelector('#login-error');
+      if (!message) {
+        message = document.createElement('div');
+        message.id = 'login-error';
+        message.className = 'text-sm text-red-300';
+        form.appendChild(message);
+      }
+      message.textContent = '';
+      fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: email, password })
+      }).then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось войти.');
+        window.LUMIERA_CSRF = data.csrf;
+        window.LUMIERA_USER = data.user;
+        location.hash = '/dashboard';
+        showApp();
+      }).catch(error => {
+        message.textContent = error.message;
+      }).finally(() => {
+        if (submit) { submit.disabled = false; submit.textContent = originalText || 'Продолжить'; }
+      });
     });
   }
   const toggle = root.querySelector('button[aria-label*="ароль"], button[aria-label*="assword"], button[type="button"]');
@@ -1516,7 +1559,19 @@ async function boot() {
     if (e.key === 'Escape') closePalette();
   });
 
-  showLogin();
+  try {
+    const response = await fetch('/api/auth/session', { credentials: 'same-origin' });
+    const session = await response.json();
+    if (session.authenticated) {
+      window.LUMIERA_CSRF = session.csrf;
+      window.LUMIERA_USER = session.user;
+      showApp();
+    } else {
+      showLogin();
+    }
+  } catch (error) {
+    root.textContent = 'Backend не отвечает: ' + error.message;
+  }
 }
 
 boot().catch((err) => {

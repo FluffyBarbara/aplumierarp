@@ -1,0 +1,186 @@
+.nav-scroll {
+  scrollbar-width: none;
+}
+.nav-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.tbl-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.12) transparent;
+}
+.tbl-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.tbl-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.replica-collapsed {
+  width: 4.75rem;
+}
+.replica-collapsed .replica-label,
+.replica-collapsed .replica-search-text,
+.replica-collapsed .replica-kbd,
+.replica-collapsed .replica-profile-text,
+.replica-collapsed .replica-mark-text,
+.replica-collapsed .replica-top-meta {
+  display: none;
+}
+.replica-collapsed .replica-link {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+.replica-collapsed .replica-section-label {
+  text-align: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.cmd-head,
+.cmd-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.7fr) minmax(0, 2.6fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+.cmd-row {
+  padding: 0.65rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.025);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.cmd-row:hover {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.cmd-row + .cmd-row {
+  margin-top: 0.4rem;
+}
+
+.cmd-chip {
+  display: inline-flex;
+  height: 1.6rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--lvl-color, rgba(255, 255, 255, 0.72));
+  background: #1a1a1a;
+}
+
+.cmd-chip {
+  cursor: pointer;
+}
+
+.cmd-chip[data-level='0'] {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.cmd-chip[data-level='0'].is-on {
+  background: var(--color-accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.cmd-chip.is-on:not([data-level='0']) {
+  background: color-mix(in srgb, var(--lvl-color) 18%, #141414);
+  border-color: color-mix(in srgb, var(--lvl-color) 55%, transparent);
+}
+
+.cmd-lvl {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--lvl-color);
+}
+
+.cmd-arg {
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.lvl-1 { --lvl-color: #6aaf80; }
+.lvl-2 { --lvl-color: #3b8cff; }
+.lvl-3 { --lvl-color: #2fbf6a; }
+.lvl-4 { --lvl-color: #e6b422; }
+.lvl-5 { --lvl-color: #f07828; }
+.lvl-6 { --lvl-color: #ee4d3c; }
+.lvl-7 { --lvl-color: #a45ee0; }
+.lvl-8 { --lvl-color: #1db89a; }
+.lvl-9 { --lvl-color: #f5a020; }
+
+.hint-grid {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1.1fr) minmax(0, 1.3fr);
+  column-gap: 1.5rem;
+  align-items: center;
+}
+
+.hint-id {
+  color: #f0a030;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hint-cmd {
+  color: #c084fc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: nowrap;
+}
+
+
+/* Lumiera RP identity */
+.lumiera-lockup {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.72rem;
+  min-height: 2.6rem;
+  color: #fff;
+  user-select: none;
+}
+.lumiera-lockup__mark {
+  width: 2.55rem;
+  height: 2.55rem;
+  flex: 0 0 auto;
+  filter: drop-shadow(0 0 16px rgba(155, 123, 255, 0.28));
+}
+.lumiera-lockup__word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.38rem;
+  font-family: var(--font-brand, inherit);
+  font-size: 1.42rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1;
+}
+.lumiera-lockup__rp {
+  color: #B9A1FF;
+  font-size: 0.8em;
+  letter-spacing: 0.12em;
+}
+@media (max-width: 420px) {
+  .lumiera-lockup__word { font-size: 1.2rem; }
+  .lumiera-lockup__mark { width: 2.3rem; height: 2.3rem; }
+}

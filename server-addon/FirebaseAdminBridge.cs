@@ -247,17 +247,22 @@ namespace NeptuneEvo.Core
                 if (!claimed) return;
 
                 string actorUid = ReadString(queued, "actorUid");
+                bool isFounder = string.Equals(actorUid, "fwSPX02fSNUlWk8jLdenR8cYJpk1", StringComparison.Ordinal);
                 DocumentSnapshot admin = await _db.Collection("admins").Document(actorUid).GetSnapshotAsync();
 
-                if (string.IsNullOrWhiteSpace(actorUid) || !admin.Exists ||
-                    !admin.ContainsField("enabled") || !admin.GetValue<bool>("enabled"))
+                if (string.IsNullOrWhiteSpace(actorUid) || (!isFounder &&
+                    (!admin.Exists || !admin.ContainsField("enabled") || !admin.GetValue<bool>("enabled"))))
                 {
                     await FinishCommandAsync(commandRef, false, "Учётная запись веб-администратора отключена.");
                     return;
                 }
 
-                int actorLevel = ReadInt(admin, "level");
-                string actorName = CleanActorName(ReadString(admin, "name"));
+                int actorLevel = isFounder ? 9 : ReadInt(admin, "level");
+                string actorName = CleanActorName(isFounder
+                    ? (admin.Exists ? ReadString(admin, "name") : "Основатель Lumiera RP")
+                    : ReadString(admin, "name"));
+                if (string.IsNullOrWhiteSpace(actorName) && isFounder)
+                    actorName = "Основатель Lumiera RP";
                 string type = ReadString(queued, "type").Trim().ToLowerInvariant();
                 int sid = ReadInt(queued, "sid");
                 string reason = CleanReason(ReadString(queued, "reason"));

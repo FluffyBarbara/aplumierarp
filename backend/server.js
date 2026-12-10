@@ -131,11 +131,8 @@ async function bridgeRequest(route,options) {
       signal:controller.signal
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok === false) throw Object.assign(new Error(data.message || ('Game bridge HTTP '+response.status)), { statusCode: response.status });
+    if (!response.ok || data.ok === false) throw new Error(data.message || ('Game bridge HTTP '+response.status));
     return data;
-  } catch (error) {
-    if (!error.statusCode) error.statusCode = error.name === 'AbortError' ? 504 : 503;
-    throw error;
   } finally { clearTimeout(timeout); }
 }
 function normaliseReason(value) {

@@ -40,6 +40,14 @@ if not exist "%SERVER_ROOT%\settings\adminWebApi.json" (
   exit /b 1
 )
 
+tasklist /FI "IMAGENAME eq ragemp-server.exe" | find /I "ragemp-server.exe" >nul
+if not errorlevel 1 (
+  echo [ОШИБКА] Игровой сервер ragemp-server.exe ещё запущен.
+  echo Останови сервер перед сборкой, иначе DLL может быть заблокирована.
+  pause
+  exit /b 1
+)
+
 if exist "%TARGET%" copy /y "%TARGET%" "%TARGET%.backup" >nul
 
 copy /y "%SOURCE%" "%TARGET%" >nul

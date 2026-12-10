@@ -6,6 +6,11 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Firebase Authentication still protects this UID; it cannot be claimed by changing client data.
+    function isFounder() {
+      return signedIn() && request.auth.uid == 'fwSPX02fSNUlWk8jLdenR8cYJpk1';
+    }
+
     function staffPath(uid) {
       return /databases/$(database)/documents/admins/$(uid);
     }
@@ -19,15 +24,17 @@ service cloud.firestore {
     }
 
     function isStaff() {
-      return staffExists()
+      return isFounder() || (
+        staffExists()
         && staffData().enabled == true
         && staffData().level is int
         && staffData().level >= 1
-        && staffData().level <= 9;
+        && staffData().level <= 9
+      );
     }
 
     function hasLevel(requiredLevel) {
-      return isStaff() && staffData().level >= requiredLevel;
+      return isFounder() || (isStaff() && staffData().level >= requiredLevel);
     }
 
     function canCreateCommand() {

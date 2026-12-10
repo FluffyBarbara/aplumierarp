@@ -21,7 +21,7 @@ if (!Array.isArray(config.users) || config.users.length === 0 || !config.bridgeT
 const sessions = new Map();
 const loginAttempts = new Map();
 const sessionTtlMs = Math.max(1, Number(config.sessionTtlHours || 8)) * 60 * 60 * 1000;
-const ACTION_LEVELS = Object.freeze({ kick: 2, mute: 2, warn: 3, ban: 4, givemoney: 5, setadminrank: 9 });
+const ACTION_LEVELS = Object.freeze({ kick: 2, mute: 2, warn: 3, ban: 4, givemoney: 8, setadminrank: 7 });
 const MIME = {
   '.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp',
@@ -226,7 +226,7 @@ async function handleApi(req,res,url) {
       if (type === 'ban' && (action.duration < 1 || action.duration > 3650)) return sendJson(res,400,{ok:false,error:'Срок бана должен быть от 1 до 3650 дней.'});
       if (type === 'mute' && (action.duration < 5 || action.duration > 10080)) return sendJson(res,400,{ok:false,error:'Срок мута должен быть от 5 до 10080 минут.'});
       if (type === 'givemoney' && (!action.amount || Math.abs(action.amount) > 1000000)) return sendJson(res,400,{ok:false,error:'Сумма должна быть от -1 000 000 до 1 000 000 и не равна нулю.'});
-      if (type === 'setadminrank' && (action.rank < 0 || action.rank > 8 || action.rank >= session.user.level)) return sendJson(res,400,{ok:false,error:'Новый ранг должен быть ниже твоего уровня и находиться в диапазоне 0–8.'});
+      if (type === 'setadminrank' && (action.rank < 1 || action.rank > 8 || action.rank >= session.user.level)) return sendJson(res,400,{ok:false,error:'Новый ранг должен быть от 1 до 8 и ниже твоего уровня.'});
 
       const result = await bridgeRequest('/action',{method:'POST',body:action});
       audit({event:'admin_action',actor:session.user.username,actorLevel:session.user.level,action:type,targetSid:sid,reason:action.reason,duration:action.duration,amount:action.amount,rank:action.rank,result:result.message});

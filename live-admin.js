@@ -4,8 +4,8 @@ const ACTIONS = [
   {id:'mute',label:'Мут',level:2,reason:true},
   {id:'warn',label:'Варн',level:3,reason:true},
   {id:'ban',label:'Бан',level:4,reason:true},
-  {id:'givemoney',label:'Выдать деньги',level:5},
-  {id:'setadminrank',label:'Изменить ранг',level:9}
+  {id:'givemoney',label:'Выдать деньги',level:8},
+  {id:'setadminrank',label:'Изменить ранг',level:7}
 ];
 let players=[];
 let selectedSid=null;
@@ -130,7 +130,7 @@ export function renderLiveAdmin() {
       '<form id="live-form" class="flex flex-col gap-3"><div><label for="live-type" class="mb-1 block text-xs text-text-muted">Действие</label><select id="live-type" class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-white">'+allowed.map(a=>'<option value="'+a.id+'">'+a.label+'</option>').join('')+'</select></div>'+
       '<div id="live-duration-wrap"><label id="live-duration-label" for="live-duration" class="mb-1 block text-xs text-text-muted">Срок мута (минуты)</label><input id="live-duration" type="number" min="1" max="10080" value="30" class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-white"></div>'+
       '<div id="live-amount-wrap" hidden><label for="live-amount" class="mb-1 block text-xs text-text-muted">Сумма</label><input id="live-amount" type="number" min="-1000000" max="1000000" value="1000" class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-white"></div>'+
-      '<div id="live-rank-wrap" hidden><label for="live-rank" class="mb-1 block text-xs text-text-muted">Новый ранг (0–8)</label><input id="live-rank" type="number" min="0" max="8" value="1" class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-white"></div>'+
+      '<div id="live-rank-wrap" hidden><label for="live-rank" class="mb-1 block text-xs text-text-muted">Новый ранг (0–8)</label><input id="live-rank" type="number" min="1" max="8" value="1" class="h-10 w-full rounded-md border border-border bg-background px-3 text-sm text-white"></div>'+
       '<div><label for="live-reason" class="mb-1 block text-xs text-text-muted">Причина / комментарий</label><textarea id="live-reason" maxlength="160" rows="3" placeholder="Причина наказания" class="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-white"></textarea></div>'+
       '<button id="live-submit" type="submit" disabled class="h-10 rounded-md bg-accent px-4 text-sm font-bold text-white disabled:opacity-40">Выполнить действие</button><div id="live-message" hidden role="status" aria-live="polite"></div></form>'+
       '<p class="rounded-md border border-border bg-background p-3 text-xs leading-5 text-text-muted">Список показывает только игроков онлайн. Офлайн-наказания и исторические таблицы требуют отдельного подключения к БД.</p></section></div>'+

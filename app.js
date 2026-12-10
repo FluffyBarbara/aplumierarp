@@ -1,5 +1,6 @@
-import { t as I18N } from '/i18n.js';
-import { renderLiveAdmin, wireLiveAdmin } from '/live-admin.js';
+import { t as I18N } from './i18n.js';
+import { renderLiveAdmin, wireLiveAdmin } from './live-admin.js';
+import { auth, db, signInWithEmailAndPassword, onAuthStateChanged, signOut, doc, getDoc } from './firebase.js';
 
 const LANG = 'ru';
 const T = I18N[LANG] || I18N.ru;
@@ -11,6 +12,7 @@ const esc = (s) =>
 const root = document.getElementById('root');
 let ICONS = {};
 let LOGIN_HTML = '';
+let loginNotice = '';
 
 const icon = (name, cls = '') => {
   const ic = ICONS[name] || ICONS.Circle || { viewBox: '0 0 24 24', content: '' };
@@ -1336,14 +1338,8 @@ function wireShell() {
     }
     if (e.target.closest('#paletteBtn')) { openPalette(); return; }
     if (e.target.closest('#logoutBtn')) {
-      fetch('/api/auth/logout', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'X-CSRF-Token': window.LUMIERA_CSRF || '' }
-      }).finally(() => {
-        window.LUMIERA_CSRF = '';
-        window.LUMIERA_USER = null;
-        showLogin();
+      signOut(auth).catch((error) => {
+        console.error('[Lumiera RP] Firebase logout failed:', error);
       });
       return;
     }
@@ -1479,9 +1475,22 @@ function fillLoginPattern() {
   patternObserver.observe(host);
 }
 
-function showLogin() {
+function showLogin(notice = '') {
   closePalette();
   root.innerHTML = LOGIN_HTML;
+  if (notice) {
+    let noticeElement = root.querySelector('#login-error');
+    if (!noticeElement) {
+      const form = root.querySelector('form');
+      if (form) {
+        noticeElement = document.createElement('div');
+        noticeElement.id = 'login-error';
+        noticeElement.className = 'text-sm text-red-300';
+        form.appendChild(noticeElement);
+      }
+    }
+    if (noticeElement) noticeElement.textContent = notice;
+  }
   startLogoPour();
   fillLoginPattern();
   const form = root.querySelector('form');
@@ -1501,20 +1510,14 @@ function showLogin() {
         form.appendChild(message);
       }
       message.textContent = '';
-      fetch('/api/auth/login', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: email, password })
-      }).then(async response => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось войти.');
-        window.LUMIERA_CSRF = data.csrf;
-        window.LUMIERA_USER = data.user;
-        location.hash = '/dashboard';
-        showApp();
-      }).catch(error => {
-        message.textContent = error.message;
+      signInWithEmailAndPassword(auth, email.trim(), password).catch(error => {
+        const messages = {
+          'auth/invalid-credential': 'Неверный email или пароль.',
+          'auth/invalid-email': 'Проверь формат email.',
+          'auth/user-disabled': 'Учётная запись отключена.',
+          'auth/too-many-requests': 'Слишком много попыток. Попробуй позже.'
+        };
+        message.textContent = messages[error.code] || error.message || 'Не удалось войти через Firebase.';
       }).finally(() => {
         if (submit) { submit.disabled = false; submit.textContent = originalText || 'Продолжить'; }
       });
@@ -1539,8 +1542,14 @@ function showLogin() {
 
 async function boot() {
   const [icons, login] = await Promise.all([
-    fetch('/icons.json').then((r) => r.json()),
-    fetch('/login-live.html').then((r) => r.text()),
+    fetch('./icons.json').then((r) => {
+      if (!r.ok) throw new Error('Не удалось загрузить icons.json: ' + r.status);
+      return r.json();
+    }),
+    fetch('./login-live.html').then((r) => {
+      if (!r.ok) throw new Error('Не удалось загрузить login-live.html: ' + r.status);
+      return r.text();
+    }),
   ]);
   ICONS = icons;
   LOGIN_HTML = login;
@@ -1559,19 +1568,44 @@ async function boot() {
     if (e.key === 'Escape') closePalette();
   });
 
-  try {
-    const response = await fetch('/api/auth/session', { credentials: 'same-origin' });
-    const session = await response.json();
-    if (session.authenticated) {
-      window.LUMIERA_CSRF = session.csrf;
-      window.LUMIERA_USER = session.user;
-      showApp();
-    } else {
-      showLogin();
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      window.LUMIERA_USER = null;
+      window.LUMIERA_CSRF = '';
+      showLogin(loginNotice);
+      loginNotice = '';
+      return;
     }
-  } catch (error) {
-    root.textContent = 'Backend не отвечает: ' + error.message;
-  }
+
+    try {
+      const profileSnapshot = await getDoc(doc(db, 'admins', user.uid));
+      if (!profileSnapshot.exists()) {
+        loginNotice = 'У этой учётной записи нет доступа к административной панели.';
+        await signOut(auth);
+        return;
+      }
+
+      const profile = profileSnapshot.data();
+      const level = Number(profile.level);
+      if (profile.enabled !== true || !Number.isInteger(level) || level < 1 || level > 9) {
+        loginNotice = 'Доступ к панели отключён. Обратись к руководству проекта.';
+        await signOut(auth);
+        return;
+      }
+
+      window.LUMIERA_CSRF = '';
+      window.LUMIERA_USER = {
+        uid: user.uid,
+        username: String(profile.name || user.displayName || user.email || 'Администратор'),
+        email: user.email || '',
+        level
+      };
+      if (!location.hash) location.hash = '/dashboard';
+      showApp();
+    } catch (error) {
+      root.textContent = 'Не удалось проверить доступ в Firebase: ' + error.message;
+    }
+  });
 }
 
 boot().catch((err) => {

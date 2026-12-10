@@ -1,0 +1,88 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function staffPath(uid) {
+      return /databases/$(database)/documents/admins/$(uid);
+    }
+
+    function staffExists() {
+      return signedIn() && exists(staffPath(request.auth.uid));
+    }
+
+    function staffData() {
+      return get(staffPath(request.auth.uid)).data;
+    }
+
+    function isStaff() {
+      return staffExists()
+        && staffData().enabled == true
+        && staffData().level is int
+        && staffData().level >= 1
+        && staffData().level <= 9;
+    }
+
+    function hasLevel(requiredLevel) {
+      return isStaff() && staffData().level >= requiredLevel;
+    }
+
+    function canCreateCommand() {
+      let type = request.resource.data.type;
+      return (type == 'kick' && hasLevel(2))
+        || (type == 'mute' && hasLevel(2))
+        || (type == 'warn' && hasLevel(3))
+        || (type == 'ban' && hasLevel(4))
+        || (type == 'setadminrank' && hasLevel(7))
+        || (type == 'givemoney' && hasLevel(8));
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /serverStatus/{serverId} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    match /serverPlayers/{sid} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    match /adminCommands/{commandId} {
+      allow create: if isStaff()
+        && canCreateCommand()
+        && request.resource.data.keys().hasAll([
+          'type', 'sid', 'reason', 'duration', 'amount', 'rank',
+          'actorUid', 'status', 'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'type', 'sid', 'reason', 'duration', 'amount', 'rank',
+          'actorUid', 'status', 'createdAt'
+        ])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.sid is int
+        && request.resource.data.reason is string
+        && request.resource.data.duration is int
+        && request.resource.data.amount is int
+        && request.resource.data.rank is int;
+      allow get: if isStaff()
+        && (resource.data.actorUid == request.auth.uid || hasLevel(9));
+      allow list, update, delete: if false;
+    }
+
+    match /adminAudit/{recordId} {
+      allow read: if hasLevel(9);
+      allow write: if false;
+    }
+  }
+}

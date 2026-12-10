@@ -1,39 +1,35 @@
 # Lumiera RP — Admin Panel
 
-Административная панель Lumiera RP. Ветка `main` содержит серверную авторизацию, LIVE ADMIN экран и игровой bridge для NeptuneEvo, не заменяя текущую дизайн-систему и навигацию.
+Веб-панель Lumiera RP размещается на **GitHub Pages**. Firebase Authentication отвечает за вход сотрудников, Cloud Firestore — за данные панели и очередь административных команд. Панель не требует локального Node.js backend, локальных IP-адресов или открытых HTTP-портов.
 
-## Запуск
+## GitHub Pages
 
-Требуется Node.js 18 или новее.
+Адрес панели: https://fluffybarbara.github.io/aplumierarp/
 
-1. Останови игровой сервер RAGE:MP.
-2. Запусти `SETUP_LUMIERA_ADMIN.bat` и введи email-логин, пароль длиной от 14 символов и уровень веб-доступа.
-3. Запусти `INSTALL_SERVER_BRIDGE.bat`. При первом создании URL-разрешения Windows запусти этот файл от имени администратора.
-4. Запусти игровой сервер и убедись, что в логе появился `LIVE ADMIN bridge listening on http://127.0.0.1:8787/`.
-5. Запусти `start.bat`, открой `http://127.0.0.1:8765/` и войди в панель.
+Ветка main предназначена для публикации. Все клиентские ресурсы загружаются относительными путями, чтобы приложение работало в подкаталоге GitHub Pages.
 
-Backend работает только на loopback. Он хранит хеш пароля scrypt, выдаёт HttpOnly-сессию, проверяет CSRF для изменяющих запросов, ограничивает частоту попыток входа и записывает аудит.
+## Firebase
 
-## LIVE ADMIN
+Firebase Web config находится в firebase.js и относится к проекту aplumeriapanel.
 
-Раздел LIVE ADMIN получает список онлайн-игроков через защищённый игровой bridge API и предоставляет интерфейс действий. Backend не считает действие успешным, пока bridge не вернул успешный ответ.
+- Firebase Authentication: Email/Password.
+- Cloud Firestore: учётные записи сотрудников, статусы сервера, онлайн-игроки, очередь команд и аудит.
+- Firestore Security Rules: файл firestore.rules.
+- Полная инструкция: FIREBASE_SETUP.md.
 
-**Игровой мост:** исходный код NeptuneEvo размещён в `integration-source/`, а `server-addon/WebAdminBridge.cs` добавляет защищённый HTTP bridge на `127.0.0.1:8787`. Скрипт `INSTALL_SERVER_BRIDGE.bat` копирует мост в локальную папку `dotnet/resources/NeptuneEvo` и запускает сборку проекта. При первичной настройке создаются два локальных файла: `backend/instance-config.json` и `settings/adminWebApi.json`; они не коммитятся. После успешной сборки и перезапуска игрового сервера LIVE ADMIN получает реальные онлайн-игроков. Если bridge не запущен или токен не совпадает, панель показывает «нет связи» и не подставляет тестовые данные.
+Для каждого сотрудника в Firestore должна существовать запись admins/{uid} с полями enabled: true, level: 1..9 и name. UID берётся из Firebase Authentication. Клиент не может менять эту коллекцию.
 
-Исторические таблицы, офлайн-наказания, SQL-консоль, отчёты и расширенная аналитика пока не подключены к базе данных. Не используйте демонстрационные разделы как реальные игровые данные.
+## Подключение NeptuneEvo
 
-## Локальные секреты
+Игровой C# модуль находится в server-addon/FirebaseAdminBridge.cs.
 
-Не коммить:
-- `backend/instance-config.json`
-- `backend/data/`
-- `settings/adminWebApi.json`
+Запусти INSTALL_FIREBASE_BRIDGE.bat, укажи корень игрового сервера и путь к JSON-ключу сервисного аккаунта. Ключ копируется локально в settings/firebase-service-account.json и не должен коммититься. Сервисному аккаунту нужна роль Cloud Datastore User в проекте aplumeriapanel.
 
-Все эти пути добавлены в `.gitignore`.
+C# модуль сам обращается к Firestore по исходящему HTTPS, публикует онлайн-игроков, забирает очередь adminCommands, повторно проверяет уровень сотрудника и записывает результат в adminAudit. Локального HTTP bridge или открытого игрового порта нет.
 
-## Ограничения безопасности
+## Важно
 
-- Не меняй bind-адрес backend на `0.0.0.0`.
-- Не публикуй Node backend без HTTPS reverse proxy и firewall allowlist.
-- Не пробрасывай порт игрового bridge в интернет.
-- Проверяй любые административные действия сначала на локальном тестовом сервере.
+- Никогда не загружай JSON service-account key в GitHub.
+- Не выдавай всем пользователям права администратора через открытые Firestore Rules.
+- Тестируй наказания и выдачу денег сначала на тестовом сервере.
+- Старые файлы в backend/ и прежние BAT-скрипты относятся к локальной Node.js версии и для GitHub Pages + Firebase не используются.

@@ -1,3 +1,5 @@
 backend/instance-config.json
 backend/data/
 settings/adminWebApi.json
+settings/firebase-service-account.json
+settings/*.service-account.json

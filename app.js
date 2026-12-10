@@ -1578,17 +1578,22 @@ async function boot() {
     }
 
     try {
-      const profileSnapshot = await getDoc(doc(db, 'admins', user.uid));
-      if (!profileSnapshot.exists()) {
-        loginNotice = 'У этой учётной записи нет доступа к административной панели.';
-        await signOut(auth);
-        return;
+      // Founder access is bound to the Firebase Authentication UID, never to an editable profile field.
+      const isFounder = user.uid === 'fwSPX02fSNUlWk8jLdenR8cYJpk1';
+      let profile = {};
+      try {
+        const profileSnapshot = await getDoc(doc(db, 'admins', user.uid));
+        if (profileSnapshot.exists()) profile = profileSnapshot.data() || {};
+      } catch (profileError) {
+        if (!isFounder) throw profileError;
+        console.warn('Founder profile document is optional; using the UID-bound founder role.', profileError);
       }
 
-      const profile = profileSnapshot.data();
-      const level = Number(profile.level);
-      if (profile.enabled !== true || !Number.isInteger(level) || level < 1 || level > 9) {
-        loginNotice = 'Доступ к панели отключён. Обратись к руководству проекта.';
+      const level = isFounder ? 9 : Number(profile.level);
+      if (!isFounder && (profile.enabled !== true || !Number.isInteger(level) || level < 1 || level > 9)) {
+        loginNotice = profile.enabled !== true
+          ? 'Доступ отключён: в Firestore у admins/' + user.uid + ' должно быть enabled = true.'
+          : 'Некорректный уровень доступа: в admins/' + user.uid + ' укажи level целым числом от 1 до 9.';
         await signOut(auth);
         return;
       }
@@ -1596,7 +1601,7 @@ async function boot() {
       window.LUMIERA_CSRF = '';
       window.LUMIERA_USER = {
         uid: user.uid,
-        username: String(profile.name || user.displayName || user.email || 'Администратор'),
+        username: String(isFounder ? (profile.name || 'Основатель Lumiera RP') : (profile.name || user.displayName || user.email || 'Администратор')),
         email: user.email || '',
         level
       };
